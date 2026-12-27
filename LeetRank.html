@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LeetRank • Badge studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eaf1fa;background:#0a0e17;font:15px/1.5 system-ui,sans-serif}
+main,header{width:min(1140px,93%);margin:auto}header,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:80px;justify-content:space-between;border-bottom:1px solid #293142}strong{font-size:23px;letter-spacing:-1px}
+i{color:#ffb652;font-style:normal}a{color:#ffbf69;text-underline-offset:4px}h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.06em;line-height:1.04;margin:32px 0 10px}
+p,small,summary{color:#aab8cf}p{margin:0 0 18px}small{display:block;font-size:13px}section{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;margin-top:26px}
+form,article{background:#121826;border:1px solid #29354a;border-radius:20px;padding:22px}
+form{align-self:start}h2{font-size:17px;margin:0 0 15px}label{display:block;font-size:13px;color:#bfcee5;font-weight:600;margin:0 0 15px}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid #35435c;border-radius:9px;padding:11px;background:#0a101d;max-width:100%}
+input,select,textarea{width:100%;margin-top:5px;font-weight:400;font-size:15px;color:white}
+input[type=color]{height:46px;padding:5px}.row label{min-width:80px;flex:1}
+button,summary{cursor:pointer}button{font-weight:650;font-size:13px;padding:9px 13px}button:hover,button[aria-pressed=true]{border-color:#ffb652;color:#ffb652}
+button.primary{color:#171410;background:#ffb652;border-color:#ffb652;font-size:15px}form button{width:100%}
+nav{gap:7px;margin-bottom:16px}nav button{padding:7px 10px}
+#preview{display:grid;place-items:center;min-height:290px;padding:20px 10px;border-radius:12px;background:radial-gradient(#9aafcc35 1px,transparent 1.2px) 0 0 / 15px 15px,#080d16}
+#preview img{max-width:100%;height:auto}textarea{font:13px/1.6 monospace;resize:vertical;min-height:79px;margin:10px 0}
+#status{font-size:13px;color:#ffcb83;margin:12px 0;overflow-wrap:anywhere}
+details{margin-top:18px;border-top:1px solid #313d52;padding-top:14px}summary{font-weight:650}li{margin:7px 0}code{overflow-wrap:anywhere;color:#89e1da}
+footer{padding:24px 0 40px;color:#aab8cf;font-size:13px}#notice{color:#86e6cf}button:disabled{opacity:.6}
+@media(max-width:820px){section{grid-template-columns:1fr}form,article{padding:16px}#preview{min-height:200px}h1{margin-top:22px}header{height:65px}}
+</style>
+<header><strong><i>↗</i> LeetRank</strong><a href="https://github.com/Berserk-hub150/LeetRank">View on GitHub ↗</a></header>
+<main><h1>Your progress<i>.</i> Your README<i>.</i></h1>
+<p>Build a LeetCode card, track a goal or challenge a friend. No account needed.</p>
+<section><form id="settings">
+<h2>01 &nbsp; Profile</h2>
+<label>LeetCode username<input id="name" required value="lee215" maxlength="40" autocapitalize="off"></label>
+<label>Rivals · optional<input id="rivals" value="LeetCode" placeholder="Comma-separated, up to 5"><small>First rival for VS. Same-country profiles form a comparison group.</small></label>
+<div class="row"><label>Solved goal<input type="number" id="goal" value="1000" min="1" max="999999" required></label><label>Accent<input type="color" id="color" value="#ffac42"></label></div>
+<label>Card theme<select id="theme"><option value="dark">Midnight</option><option value="light">Daylight</option></select></label>
+<label>Followers · manual, optional<input id="followers" type="number" min="0" placeholder="Not fetched automatically"></label>
+<button class="primary" id="load">Load public stats →</button><div id="status" role="status"></div>
+<small>Only handles are sent to the public Alfa LeetCode API. History is kept in this browser when available.</small>
+</form>
+<article><h2>02 &nbsp; Pick an asset</h2><nav id="tabs"></nav>
+<div id="preview"><img id="image" alt="Selected LeetRank preview"></div>
+<div id="status2"><small id="legend"></small></div>
+<textarea id="markdown" readonly aria-label="GitHub Markdown"></textarea>
+<div class="row"><button id="save" class="primary">Download SVG</button><button id="copy">Copy Markdown</button><span id="notice" role="status"></span></div>
+<small>Upload the SVG to the <code>leetrank/</code> folder next to your README. Paste the Markdown into your README.</small>
+<details><summary>03 &nbsp; Update every day with GitHub Actions</summary>
+<ol><li>Save the configuration at the root of your GitHub profile repository as <code>leetrank.json</code>.</li>
+<li>Save the workflow as <code>.github/workflows/update.yml</code> on its default branch. Review both files before publishing. Handles, follower input and snapshots will be public in a public repo.</li>
+<li>Run <b>Actions → Refresh LeetRank → Run workflow</b>. It commits all available badges into <code>leetrank/</code>. Paste the selected Markdown above.</li></ol>
+<div class="row"><button id="config">Download config</button><button id="workflow">Download workflow</button></div></details>
+</article></section>
+<footer>Weekly changes need snapshots exactly seven UTC days apart. Contest and streak badges appear only when data is available. Group ranks apply only to the selected profiles. LeetRank is independent of LeetCode.</footer></main>
+<script>
+// Shared by the browser, HTTP service and daily export. No runtime dependencies.
+const api = 'https://alfa-leetcode-api.onrender.com/';
+const day = () => new Date().toISOString().slice(0,10);
+function handle(value) {
+  if(typeof value !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(value)) throw Error('Enter a LeetCode handle, not a URL.');
+  return value;
+}
+const isCount = n => Number.isSafeInteger(n) && n >= 0;
+const positive = n => isCount(n) && n > 0;
+function options(input={}) {
+  const goal = Number(input.goal ?? 500), accent = input.accent ?? '#ffac42';
+  const theme = input.theme ?? 'dark';
+  const followers = input.followers == null || input.followers === '' ? null : Number(input.followers);
+  if(!positive(goal) || goal>999999) throw Error('Set a goal between 1 and 999999.');
+  if(followers!==null && !isCount(followers)) throw Error('Invalid follower count.');
+  if(!/^#[\da-f]{6}$/i.test(accent) || !['dark','light'].includes(theme)) throw Error('Invalid color or theme.');
+  return {goal,accent,theme,followers};
+}
+async function profile(name, fetcher=fetch) {
+  const user=handle(name);
+  async function get(path) {
+    const r=await fetcher(api+path,{signal:AbortSignal.timeout(25000)});
+    if(!r.ok) throw Error('Profile provider returned HTTP '+r.status);
+    const j=await r.json();
+    if(!j || j.errors || j.error) throw Error('Profile unavailable. Check @'+user+' and retry.');
+    return j;
+  }
+  const [p,c,k,info]=await Promise.all([get('userProfile/'+user),get(user+'/calendar').catch(()=>null),
+    get(user+'/contest').catch(()=>null),get(user).catch(()=>null)]);
+  const {totalSolved:solved, easySolved:easy, mediumSolved:medium, hardSolved:hard}=p;
+  if(![solved,easy,medium,hard].every(isCount) || solved!==easy+medium+hard)
+    throw Error('Incomplete profile data for @'+user+'. Retry later.');
+  return {user,solved,easy,medium,hard,rank:positive(p.ranking)?p.ranking:null,
+    streak:isCount(c?.streak)?c.streak:null,
+    rating:Number.isFinite(k?.contestRating)&&k.contestRating>0?Math.round(k.contestRating):null,
+    contestRank:positive(k?.contestGlobalRanking)?k.contestGlobalRanking:null,
+    top:Number.isFinite(k?.contestTopPercentage)&&k.contestTopPercentage>0&&k.contestTopPercentage<=100?k.contestTopPercentage:null,
+    country:typeof info?.country==='string'?info.country.trim().slice(0,48):''};
+}
+async function loadTeam(names, loader=profile) {
+  if(!Array.isArray(names)||!names.length||names.length>6) throw Error('Choose one to six profiles.');
+  if(new Set(names.map(x=>handle(x).toLowerCase())).size!==names.length) throw Error('Use different handles.');
+  const result=[];
+  for(const name of names) result.push(await loader(name));
+  return result;
+}
+function historyFor(old,p,date=day()) {
+  const week=new Date(Date.parse(date)-7*86400000).toISOString().slice(0,10);
+  const rows=(Array.isArray(old)?old:[]).filter(r=>r?.user===p.user && r.date<date && r.date>=week && isCount(r.solved));
+  const baseline=rows.find(r=>r.date===week);
+  const change=baseline?{solved:p.solved-baseline.solved,rank:positive(baseline.rank)&&p.rank?baseline.rank-p.rank:null}:null;
+  return {change,rows:[...rows,{date,user:p.user,solved:p.solved,rank:p.rank}]};
+}
+const xml = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const fmt=n=>n==null?'—':n.toLocaleString('en-US');
+const signed=n=>(n>0?'+':'')+fmt(n);
+const colors=['#27c5aa','#ffb43e','#ff6579'];
+function text(x,y,t,size,color,weight=600,anchor='start',limit=0) {
+  const fit=limit && String(t).length*size*0.68>limit?' textLength="'+limit+'" lengthAdjust="spacingAndGlyphs"':'';
+  return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" font-weight="'+weight+'" text-anchor="'+anchor+'"'+fit+'>'+xml(t)+'</text>';
+}
+const box=(x,y,w,h,fill,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'"/>';
+function svg(w,h,title,body) {
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+xml(title)+'"><title>'+xml(title)+'</title><g font-family="DejaVu Sans,Arial,sans-serif">'+body+'</g></svg>';
+}
+function ink(hex) {
+  const v=hex.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(t=>t<=0.04045?t/12.92:((t+0.055)/1.055)**2.4);
+  return v[0]*.2126+v[1]*.7152+v[2]*.0722>.179?'#07111d':'#fff';
+}
+function badge(label,val,color) {
+  const l=label.length*8+23,r=String(val).length*8+23;
+  return svg(l+r,28,label+' '+val,box(0,0,l,28,'#353c4e')+box(l,0,r,28,color)+
+    text(l/2,18,label,11,'white',700,'middle',l-12)+text(l+r/2,18,val,11,ink(color),700,'middle',r-12));
+}
+function render(team, input={}, change=null, date=day()) {
+  const {goal,theme,accent,followers}=options(input);
+  const [p,b]=team;
+  const [bg,fg,sub,line]=theme==='dark'?['#121826','#f6f7fc','#acb9d1','#303c52']:['#f5f7fb','#131c2c','#495970','#d9e0ed'];
+  const files={};
+  const add=(id,label,v,c=accent)=>{files[id]=badge(label,v,c)};
+  add('solved','LEETCODE',fmt(p.solved)+' solved');
+  if(p.rank) add('rank','GLOBAL RANK','#'+fmt(p.rank));
+  if(p.streak!=null)add('streak','STREAK',fmt(p.streak)+' days');
+  if(p.rating)add('rating','RATING',fmt(p.rating));
+  if(p.contestRank)add('contest-rank','CONTEST RANK','#'+fmt(p.contestRank));
+  if(p.top)add('percentile','CONTEST','Top '+p.top+'%');
+  if(followers!==null)add('followers','FOLLOWERS (MANUAL)',fmt(followers));
+  if(change) {
+    add('weekly','SOLVED / 7D',signed(change.solved));
+    if(change.rank!==null)add('climb','RANK GAIN / 7D',signed(change.rank));
+  }
+  const local=team.filter(q=>q.country && q.rank && q.country.toLowerCase()===p.country.toLowerCase());
+  if(local.length>1 && p.rank && p.country)add('group',p.country.toUpperCase()+' GROUP','#'+(1+local.filter(q=>q.rank<p.rank).length)+' of '+local.length);
+  const pct=Math.min(1,p.solved/goal);
+  files.goal=svg(260,34,'Solved '+p.solved+' of '+goal,box(0,0,260,34,bg,6)+text(12,21,'GOAL',11,fg)+box(57,13,87,8,line,4)+box(57,13,87*pct,8,accent,4)+text(248,21,p.solved+' / '+goal,12,fg,700,'end',96));
+  const brand=text(24,30,'LEETRANK    /    LEETCODE',12,sub,700);
+  let card=box(0,0,560,243,bg,16)+brand+text(536,30,date+' UTC',12,sub,500,'end')+
+    text(24,66,'@'+p.user,24,fg,700,'start',320)+text(536,65,p.rank?'Rank #'+fmt(p.rank):'Unranked',17,fg,600,'end',180)+
+    text(24,118,fmt(p.solved),40,fg,700,'start',155)+text(24,140,'PROBLEMS SOLVED',11,sub);
+  ['easy','medium','hard'].forEach((key,i)=>{
+    const x=224+108*i;
+    card+=text(x,115,fmt(p[key]),24,fg)+text(x,140,key.toUpperCase(),12,theme==='dark'?colors[i]:sub)+box(x,151,84,4,line,2)+box(x,151,84*p[key]/Math.max(p.solved,1),4,colors[i],2);
+  });
+  card+=box(24,174,512,1,line)+text(24,201,'GOAL   '+p.solved+' / '+goal,12,fg)+
+    text(536,201,change?signed(change.solved)+' solved in 7 days':(p.streak==null?'':p.streak+' day streak'),12,sub,600,'end')+
+    box(24,214,512,7,line,3)+box(24,214,512*pct,7,accent,3);
+  files.card=svg(560,243,p.user+' • '+p.solved+' solved on LeetCode',card);
+  if(b) {
+    let wins=[0,0],body=box(0,0,560,344,bg,16)+brand+text(536,30,date+' UTC',12,sub,500,'end');
+    ['solved','hard','streak','rating','rank'].forEach((key,i)=>{
+      const x=p[key],y=b[key],both=x!=null&&y!=null&&x!==y;
+      const winner=both?Number(key==='rank'?x>y:x<y):-1;
+      if(winner>=0)wins[winner]++;
+      const h=126+i*38;
+      body+=box(24,h-24,512,1,line)+text(280,h,['Solved','Hard','Streak','Rating','Global rank'][i],13,sub,500,'middle');
+      [x,y].forEach((v,j)=>{body+=text(j?536:24,h,fmt(v),17,fg,700,j?'end':'start');if(winner===j)body+=box(j?430:121,h-11,8,8,accent,4)});
+    });
+    body+=text(24,77,'@'+p.user,19,fg,700,'start',202)+text(536,77,'@'+b.user,19,fg,700,'end',202)+
+      box(239,51,82,36,accent,10)+text(280,75,wins.join(' : '),17,ink(accent),700,'middle')+
+      text(280,321,'One point per metric   /   Ties and missing values skipped',12,sub,500,'middle');
+    files.vs=svg(560,344,p.user+' vs '+b.user+' • '+wins.join(' to '),body);
+  }
+  return files;
+}
+
+const $=id=>document.getElementById(id);
+let team=[{"user":"lee215","solved":723,"easy":129,"medium":436,"hard":158,"rank":95223,"streak":3,"rating":2204,"contestRank":7738,"top":0.91,"country":"China"},{"user":"LeetCode","solved":47,"easy":13,"medium":23,"hard":11,"rank":2952648,"streak":null,"rating":null,"contestRank":null,"top":null,"country":""}], stamp='2026-12-27', delta=null, selected='card', files={}, loading=false;
+const workflow="name: Refresh LeetRank\non:\n  workflow_dispatch:\n  schedule:\n    - cron: '17 6 * * *'\npermissions:\n  contents: write\nconcurrency: leetrank-export\njobs:\n  refresh:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n      - uses: actions/checkout@v4\n        with:\n          repository: Berserk-hub150/LeetRank\n          ref: 2742c6e402928a47ac4194e783e9153c0ae5b1d6\n          path: .leetrank\n          persist-credentials: false\n      - run: node .leetrank/cli.mjs leetrank.json leetrank\n      - name: Save generated badges\n        run: |\n          git config user.name \"github-actions[bot]\"\n          git config user.email \"41898282+github-actions[bot]@users.noreply.github.com\"\n          git add -- leetrank/\n          if ! git diff --cached --quiet; then\n            git commit -m \"Refresh LeetRank profile\"\n            git push\n          fi\n";
+const names=()=>[$('name').value.trim(),...$('rivals').value.split(',').map(s=>s.trim()).filter(Boolean)];
+const settings=()=>options({goal:$('goal').value,accent:$('color').value,theme:$('theme').value,followers:$('followers').value});
+const labels={card:'Profile',vs:'VS',goal:'Goal',rank:'Rank',solved:'Solved',streak:'Streak',rating:'Rating','contest-rank':'Contest rank',percentile:'Top %',weekly:'Weekly',climb:'Climb',followers:'Followers',group:'Group'};
+function saveFile(filename,data,type){
+ const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
+ a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function display(){
+ $('notice').textContent='';
+ let valid=false;
+ try{
+  files=render(team,settings(),delta,stamp);
+  valid=!loading&&JSON.stringify(names())===JSON.stringify(team.map(x=>x.user));
+ }catch(e){$('notice').textContent=e.message}
+ for(const id of ['copy','save','config'])$(id).disabled=!valid;
+ if(!files[selected])selected='card';
+ $('tabs').replaceChildren();
+ for(const [key,title] of Object.entries(labels)){
+  if(!files[key])continue;
+  const btn=document.createElement('button');btn.textContent=title;btn.setAttribute('aria-pressed',String(selected===key));
+  btn.onclick=()=>{selected=key;display()};$('tabs').append(btn);
+ }
+ $('image').src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(files[selected]);
+ $('legend').textContent='@'+team[0].user+' · '+stamp+' UTC'+(valid?'':' · Previous preview. Load the selected profile before export.');
+ $('markdown').value=valid?'[![LeetRank '+selected+'](./leetrank/'+selected+'.svg)](https://leetcode.com/u/'+team[0].user+'/)':'';
+}
+$('settings').oninput=display;
+$('settings').onsubmit=async e=>{
+ e.preventDefault();if(loading)return;
+ loading=true;$('load').disabled=true;$('status').textContent='Loading profiles…';display();
+ try{
+  const fresh=await loadTeam(names());
+  team=fresh;stamp=day();delta=null;
+  const key='leetrank/v1/'+team[0].user;
+  try{
+    const h=historyFor(JSON.parse(localStorage.getItem(key)||'[]'),team[0],stamp);
+    localStorage.setItem(key,JSON.stringify(h.rows));delta=h.change;
+  }catch{}
+  $('status').textContent='Loaded '+team.map(p=>'@'+p.user).join(' + ')+'.';
+ }catch(err){$('status').textContent='Could not refresh. '+err.message+' Check the names or retry later.'}
+ finally{loading=false;$('load').disabled=false;display()}
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('markdown').value);$('notice').textContent='Copied'}catch{$('markdown').select();$('notice').textContent='Press Ctrl+C or ⌘C'}};
+$('save').onclick=()=>saveFile(selected+'.svg',files[selected],'image/svg+xml');
+$('config').onclick=()=>saveFile('leetrank.json',JSON.stringify({users:names(),...settings()},null,2),'application/json');
+$('workflow').onclick=()=>saveFile('update.yml',workflow,'text/yaml');
+$('status').textContent='Example snapshot. Enter your handle and remove or replace the rival.';
+display();
+</script></html>

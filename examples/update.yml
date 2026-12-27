@@ -1,0 +1,32 @@
+name: Refresh LeetRank
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * *'
+permissions:
+  contents: write
+concurrency: leetrank-export
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/checkout@v4
+        with:
+          repository: Berserk-hub150/LeetRank
+          ref: 2742c6e402928a47ac4194e783e9153c0ae5b1d6
+          path: .leetrank
+          persist-credentials: false
+      - run: node .leetrank/cli.mjs leetrank.json leetrank
+      - name: Save generated badges
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- leetrank/
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh LeetRank profile"
+            git push
+          fi
